@@ -4,6 +4,9 @@
 
 - Check `git status --short --branch` before edits. Preserve unrelated work and staging.
 - Run `./scripts/docs-list` once and read the relevant guides, source, callers and tests.
+- Use the [product plan](docs/product.md) for audience and content decisions, the
+  [architecture](docs/architecture.md) for technical decisions and the
+  [work queue](TODO.md) for unfinished work.
 - Keep the site static. Prefer Hugo templates, Markdown, HTML and CSS. Add dependencies
   or browser JavaScript only for a concrete requirement.
 - Treat the repository and all generated files in `public/` as public. Keep credentials,
