@@ -1,7 +1,18 @@
 mock_provider "cloudflare" {}
 
 variables {
-  account_id = "00000000000000000000000000000000"
+  account_id                    = "00000000000000000000000000000000"
+  cloudflare_personal_api_token = "mock-token"
+}
+
+run "reject_empty_personal_token" {
+  command = plan
+
+  variables {
+    cloudflare_personal_api_token = " "
+  }
+
+  expect_failures = [var.cloudflare_personal_api_token]
 }
 
 run "publish_hugo_output" {

@@ -14,8 +14,9 @@ version. The account must already have a `workers.dev` subdomain.
 
 ## Check the build
 
-Use Hugo and Terraform 1.7 or newer. Build from the repository root with an
-empty or absent `public/` directory. Hugo can leave old files behind, and
+Use Hugo and Terraform 1.10 or newer for ephemeral credentials. Build from
+the repository root with an empty or absent `public/` directory. Hugo can
+leave old files behind, and
 [the Cloudflare provider](https://developers.cloudflare.com/changelog/post/2025-10-09-assets-terraform/)
 uploads the contents of that directory.
 
@@ -35,9 +36,13 @@ Terraform uses local state in `terraform/`. Keep it private and backed up.
 For subsequent releases, use the same state. If the Worker already exists
 and state is missing, recover the state before planning.
 
-Supply `TF_VAR_account_id` and a scoped `CLOUDFLARE_API_TOKEN` with Workers
-Scripts edit access through your local environment. Confirm the account and
-Worker name, then review the plan.
+Export `TF_VAR_cloudflare_personal_api_token` in your local shell using a token
+with Workers Scripts edit access scoped to the personal account. Keep the
+variable available for both plan and apply. Terraform omits this ephemeral
+value from saved plans and state.
+
+Enter the personal Cloudflare account ID when Terraform prompts for
+`var.account_id`. Confirm the account and Worker name in the plan.
 
 ```sh
 terraform -chdir=terraform plan -out=release.tfplan
