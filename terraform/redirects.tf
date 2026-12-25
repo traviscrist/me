@@ -38,5 +38,5 @@ resource "cloudflare_dns_record" "alias" {
   proxied = true
   ttl     = 1
 
-  depends_on = [cloudflare_ruleset.redirect]
+  depends_on = [cloudflare_ruleset.redirect, cloudflare_workers_custom_domain.site]
 }

@@ -6,18 +6,13 @@ Remove completed items as the work lands. Git keeps the history.
 
 ## 1. Publish the minimal site
 
-- [ ] After approval, select GitHub Actions as the Pages source and publish
-      the reviewed main revision using the [release guide](docs/github-pages.md).
-- [ ] Check the homepage at `https://traviscrist.github.io/me/`, the Markdown
-      alternate, GitHub destination and HTTP 404 on a missing path.
-- [ ] Confirm each zone’s assigned nameservers and review the
-      [Terraform plan](docs/github-pages.md#cloudflare-dns) with Travis.
-      Obtain approval before changing DNS or deploying.
-- [ ] Serve the site at `https://traviscrist.com`. Verify HTTPS and check
-      that `tcrist.com` and `travisvcrist.com` each return HTTP 301 with
-      the main site as the destination.
-- [ ] Confirm registration and account access for `traviscrist.me` before
-      configuring or testing its permanent 301 redirect to the main site.
+- [ ] After approval, follow the [Cloudflare release guide](docs/cloudflare.md)
+      to publish the reviewed Hugo build at `https://traviscrist.com`.
+- [ ] Verify HTTPS, HTML, direct Markdown negotiation, the GitHub link and
+      the custom HTTP 404 page. Check that `www` redirects to the apex.
+- [ ] Activate the alternate domains after checking the primary site.
+      Verify HTTP 301 with the original path and query for the apex and
+      `www` on `tcrist.com`, `travisvcrist.com` and `traviscrist.me`.
 
 ## 2. Introduce Travis and his work
 

@@ -16,7 +16,7 @@ provider "cloudflare" {
 }
 
 variable "site_domains" {
-  description = "Domains ready to serve traffic. Start with an empty set for Pages verification."
+  description = "Domains ready to serve traffic. An empty set keeps the Worker unpublished."
   type        = set(string)
   nullable    = false
 
@@ -41,23 +41,13 @@ variable "staged_aliases" {
   }
 }
 
-variable "github_pages_verification" {
-  description = "Public DNS challenge value from GitHub account settings. Keep it after verification."
-  type        = string
-  default     = null
-
-  validation {
-    condition     = var.github_pages_verification == null ? true : can(regex("^[a-zA-Z0-9_-]+$", var.github_pages_verification))
-    error_message = "Enter just the unquoted verification value from GitHub."
-  }
-}
-
 locals {
   account_id      = "526cd9bd9cf279cbe7e44297327bb2e4"
   primary         = "traviscrist.com"
   allowed_aliases = toset(["tcrist.com", "travisvcrist.com", "traviscrist.me"])
   aliases         = setsubtract(var.site_domains, [local.primary])
-  zones           = setunion(var.site_domains, var.staged_aliases, var.github_pages_verification == null ? [] : [local.primary])
+  live            = contains(var.site_domains, local.primary)
+  zones           = setunion([local.primary], local.aliases, var.staged_aliases)
 }
 
 data "cloudflare_zone" "site" {

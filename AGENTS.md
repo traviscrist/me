@@ -30,13 +30,13 @@ relative paths. Root entry points and Hugo content keep their native formats.
 
 - Add regression coverage for changed behavior. Run `./scripts/check-site.sh` and
   inspect affected pages. For hosting changes, run the local checks in the
-  [GitHub Pages guide](docs/github-pages.md) at both the domain root and the project path.
+  [Cloudflare guide](docs/cloudflare.md) with the production base URL.
 - Before publishing, rerun `./scripts/docs-list` after documentation changes. Check
   links, privacy, the final diff, `git diff --check` and status. Report checks and blockers.
 - For approved PRs, use Conventional Commits and explicit paths. Stack dependent work
   on the parent branch and explain the dependency with a link to its PR. Check CI on
   each final head. Never merge, enable auto-merge or bypass review gates.
-- For Terraform changes, run the [Terraform checks](docs/github-pages.md#cloudflare-dns).
+- For Terraform changes, run the [Terraform checks](docs/cloudflare.md#check-locally).
   Use only the personal Cloudflare token for an authenticated plan.
-- Deployments and DNS changes require separate approval. Never run the manual
-  Pages deployment as a validation step.
+- Deployments and DNS changes require separate approval. Never use a live
+  deployment as a validation step.

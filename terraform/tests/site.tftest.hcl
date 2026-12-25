@@ -3,7 +3,6 @@ mock_provider "cloudflare" {}
 variables {
   cloudflare_personal_api_token = "mock"
   staged_aliases                = []
-  github_pages_verification     = "challenge"
 }
 
 override_data {
@@ -50,38 +49,39 @@ override_data {
   }
 }
 
-run "verify_before_routing" {
+run "unpublished" {
   command = plan
   variables { site_domains = [] }
 
   assert {
     condition = (
-      cloudflare_dns_record.verification[0].zone_id == "11111111111111111111111111111111" &&
-      cloudflare_dns_record.verification[0].type == "TXT" &&
-      cloudflare_dns_record.verification[0].name == "_github-pages-challenge-traviscrist.traviscrist.com" &&
-      cloudflare_dns_record.verification[0].content == "\"challenge\"" &&
-      length(cloudflare_dns_record.apex) + length(cloudflare_dns_record.www) + length(cloudflare_dns_record.alias) + length(cloudflare_ruleset.redirect) == 0
+      !cloudflare_worker.site.subdomain.enabled && !cloudflare_worker.site.subdomain.previews_enabled &&
+      length(cloudflare_worker_version.site) == 0 &&
+      length(cloudflare_workers_custom_domain.site) == 2 &&
+      alltrue([for d in cloudflare_workers_custom_domain.site : !d.enabled && !d.previews_enabled]) &&
+      length(cloudflare_dns_record.alias) + length(cloudflare_ruleset.redirect) == 0
     )
-    error_message = "Verification should publish only the GitHub challenge TXT record."
+    error_message = "Setup must not upload a version or route public traffic."
   }
 }
 
-run "pages_and_com_aliases" {
+run "worker_and_com_aliases" {
   command = plan
   variables { site_domains = ["traviscrist.com", "tcrist.com", "travisvcrist.com"] }
 
   assert {
     condition = (
-      length(cloudflare_dns_record.apex) == 8 &&
-      alltrue([for r in cloudflare_dns_record.apex : r.zone_id == "11111111111111111111111111111111" && r.name == "traviscrist.com" && !r.proxied]) &&
-      toset([for r in cloudflare_dns_record.apex : r.content if r.type == "A"]) == toset([for i in range(108, 112) : "185.199.${i}.153"]) &&
-      toset([for r in cloudflare_dns_record.apex : r.content if r.type == "AAAA"]) == toset([for i in range(4) : "2606:50c0:800${i}::153"]) &&
-      cloudflare_dns_record.www[0].name == "www.traviscrist.com" &&
-      cloudflare_dns_record.www[0].type == "CNAME" &&
-      cloudflare_dns_record.www[0].content == "traviscrist.github.io" &&
-      !cloudflare_dns_record.www[0].proxied
+      cloudflare_worker_version.site[0].deploy &&
+      cloudflare_worker_version.site[0].assets.config.run_worker_first &&
+      cloudflare_worker_version.site[0].assets.config.not_found_handling == "404-page" &&
+      cloudflare_worker_version.site[0].bindings[0].name == "ASSETS" &&
+      cloudflare_worker_version.site[0].main_module == "site.mjs" &&
+      alltrue([for name in ["traviscrist.com", "www.traviscrist.com"] :
+        cloudflare_workers_custom_domain.site[name].enabled &&
+        cloudflare_workers_custom_domain.site[name].service == "traviscrist-me"
+      ])
     )
-    error_message = "Pages needs its eight DNS-only apex addresses and the account CNAME."
+    error_message = "The Worker should negotiate Markdown before serving Hugo assets on both hostnames."
   }
 
   assert {
@@ -93,13 +93,11 @@ run "pages_and_com_aliases" {
 run "all_redirects" {
   command = plan
   variables {
-    site_domains              = ["traviscrist.com", "tcrist.com", "travisvcrist.com", "traviscrist.me"]
-    github_pages_verification = null
+    site_domains = ["traviscrist.com", "tcrist.com", "travisvcrist.com", "traviscrist.me"]
   }
 
   assert {
     condition = (
-      length(cloudflare_dns_record.verification) == 0 &&
       length(cloudflare_dns_record.alias) == 6 && length(cloudflare_ruleset.redirect) == 3 &&
       alltrue([for host, r in cloudflare_dns_record.alias :
         r.name == host && r.proxied && r.type == "A" && r.content == "192.0.2.1"
@@ -154,8 +152,7 @@ run "primary_only" {
   assert {
     condition = (
       length(data.cloudflare_zone.site) == 1 &&
-      length(cloudflare_dns_record.verification) == 1 &&
-      length(cloudflare_dns_record.apex) == 8 && length(cloudflare_dns_record.www) == 1 &&
+      length(cloudflare_worker_version.site) == 1 &&
       length(cloudflare_dns_record.alias) == 0 && length(cloudflare_ruleset.redirect) == 0
     )
     error_message = "The canonical site should be deployable while the aliases are pending."
@@ -186,16 +183,14 @@ run "reject_wrong_account" {
 run "stage_rules_without_traffic" {
   command = plan
   variables {
-    site_domains              = []
-    staged_aliases            = ["tcrist.com", "travisvcrist.com", "traviscrist.me"]
-    github_pages_verification = null
+    site_domains   = []
+    staged_aliases = ["tcrist.com", "travisvcrist.com", "traviscrist.me"]
   }
 
   assert {
     condition = (
-      length(cloudflare_ruleset.redirect) == 3 && length(data.cloudflare_zone.site) == 3 &&
-      length(cloudflare_dns_record.verification) + length(cloudflare_dns_record.apex) +
-      length(cloudflare_dns_record.www) + length(cloudflare_dns_record.alias) == 0
+      length(cloudflare_ruleset.redirect) == 3 && length(data.cloudflare_zone.site) == 4 &&
+      length(cloudflare_worker_version.site) + length(cloudflare_dns_record.alias) == 0
     )
     error_message = "Preparing redirects must leave DNS untouched."
   }

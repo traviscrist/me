@@ -14,8 +14,8 @@ homepage. The plan covers selected projects, career history and writing.
 Run `hugo server` to preview changes and `./scripts/check-site.sh` to build
 and check the generated pages in `public/`.
 
-See the [GitHub Pages guide](docs/github-pages.md) for checks at the
-project URL, manual releases and [Cloudflare DNS with Terraform](docs/github-pages.md#cloudflare-dns).
+See the [Cloudflare guide](docs/cloudflare.md) for the HTTP Markdown
+checks, Terraform setup, DNS and release steps.
 
 Run `./scripts/docs-list` with Ruby to list the repository guides and
 validate their required metadata.

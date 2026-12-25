@@ -1,7 +1,7 @@
 ---
 type: Architecture
 title: Site architecture and performance
-summary: Build HTML and Markdown with Hugo, serve them on GitHub Pages and keep public facts consistent across formats.
+summary: Build HTML and Markdown with Hugo, serve them with Cloudflare Workers Static Assets and keep public facts consistent across formats.
 read_when:
   - Changing the stack, hosting, DNS, templates or content model
   - Adding scripts, images, fonts or machine-readable outputs
@@ -21,9 +21,9 @@ to serve from any static host.
 | --- | --- | --- |
 | Hugo, Markdown and Git | A single build tool turns plain text and templates into files we can keep and rebuild for years. | Go templates have their own scoping rules. Keep logic small and check the generated pages. |
 | Native CSS and HTML | Typography, layout and navigation can work without a client runtime or a separate CSS build. | Reusing a Svelte component would require extra tooling. Revisit that cost for a specific interactive demo. |
-| GitHub Pages | Host the static build alongside the source. | Pages controls cache headers. Use separate Markdown URLs. |
-| Cloudflare and Terraform | Review site DNS and permanent redirects in Git. | Redirects require proxied DNS and a zone-level ruleset for each alias. |
-| GitHub Actions | Review the workflow in Git and check each PR without granting the build permission to publish. | Publishing requires an approved manual run on main. |
+| Workers Static Assets | Serve Hugo files and select Markdown at the same URL on request. | Running the Worker before assets counts requests toward [Workers limits](https://developers.cloudflare.com/workers/platform/limits/). |
+| Cloudflare and Terraform | Review Worker releases, custom domains and redirects together in Git. | Local state needs a secure backup. Each alias shares one zone-level redirect ruleset. |
+| GitHub Actions | Build Hugo and test the Worker and infrastructure on every PR. | Production releases require a separately approved local Terraform apply. |
 
 Hugo’s build speed helps while editing. Visitor speed depends on the bytes
 shipped, rendering work and network conditions. Keep the initial site free
@@ -38,16 +38,17 @@ preserve a useful HTML version.
    outside the public site.
 2. Build into `public/`. The [smoke check](../scripts/check-site.sh) checks
    the HTML homepage, its Markdown equivalent and the custom 404 page.
-   Use Hugo-generated links so both `/me/` and `/` work.
-3. The [Pages workflow](../.github/workflows/pages.yml) reads the configured
-   URL for releases and publishes the checked directory. The first target
-   is `https://traviscrist.github.io/me/`. Follow the
-   [release guide](github-pages.md) for publication and domain setup.
+   Use Hugo-generated links so the site stays portable.
+3. The [checks workflow](../.github/workflows/site.yml) exercises the generated
+   files and infrastructure. Follow the [Cloudflare guide](cloudflare.md)
+   to publish the Worker and its static assets together.
 
-The homepage advertises its `index.md` file with a `rel="alternate"` link.
-Readers and agents can fetch that URL directly without content negotiation.
-Extend this pattern to new sections. Fingerprint assets when they change so
-returning visitors pick up new versions under the host’s caching policy.
+The [Worker](../worker/site.mjs) handles HTTP requests before static assets.
+On the homepage, an explicit preference for `text/markdown` selects Hugo’s
+`index.md`. Browsers and wildcard clients get HTML. Both representations
+send `Vary: Accept`. The HTML advertises the direct Markdown URL with a
+`rel="alternate"` link. Keep the Markdown and HTML sourced from the same
+content as new sections are added.
 
 ## Domain plan
 
@@ -56,16 +57,15 @@ returning visitors pick up new versions under the host’s caching policy.
 | **traviscrist.com** | Main website at `https://traviscrist.com` |
 | **tcrist.com** | Permanent 301 redirect to the main site |
 | **travisvcrist.com** | Permanent 301 redirect to the main site |
-| **traviscrist.me** | Permanent 301 redirect after confirming its active registration |
+| **traviscrist.me** | Permanent 301 redirect to the main site |
 
 Once the custom domain is live, use `https://traviscrist.com` for canonical
-links, feeds, the sitemap and structured data. Use DNS-only records for the apex and
-`www` so Pages terminates HTTPS and redirects `www` to the apex. For each
-alternate domain, proxy only its apex and `www` through Cloudflare. A
-[Single Redirect](https://developers.cloudflare.com/fundamentals/manage-domains/redirect-domain/)
-preserves the path and query string. Keep registration, mail and unrelated
-hosts outside the [site Terraform configuration](../terraform/). Follow the
-[rollout steps](github-pages.md#cloudflare-dns) for each zone.
+links, feeds, the sitemap and structured data. Cloudflare manages DNS and TLS for the
+Worker’s apex and `www` custom domains. The Worker redirects `www` to the
+apex. For each alternate domain, proxy only the apex and `www` through
+Cloudflare. A [Single Redirect](https://developers.cloudflare.com/fundamentals/manage-domains/redirect-domain/)
+preserves the path and query string. Registration, mail and unrelated hosts
+stay outside the [site Terraform configuration](../terraform/).
 
 ## Proposed outputs for readers and agents
 
@@ -85,7 +85,7 @@ place so a role change reaches every format in a single build.
 Start with HTML. Check that a plain HTTP request can reach each page and
 follow its links. Compare alternate formats with the visible page for names,
 dates, attribution, URLs and omissions. Exclude drafts and internal notes.
-Evaluate `llms.txt`, a combined `llms-full.txt` export or content negotiation only
+Evaluate `llms.txt` or a combined `llms-full.txt` export only
 if a retrieval test shows a gap the simpler outputs leave open.
 
 ## Proposed performance budgets
