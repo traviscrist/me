@@ -35,7 +35,9 @@ run `hugo server` and open the local URL it prints.
 2. Check the commit on `main`. In [Actions](https://github.com/traviscrist/me/actions),
    select **GitHub Pages**, choose **Run workflow** and select `main`.
 3. Check the run’s commit and deployment URL. Open the homepage and GitHub
-   link. Request a missing path and confirm HTTP 404 and the link back home.
+   link. Follow the HTML alternate link to `index.md` and compare the title
+   and profile link. Request a missing path and confirm HTTP 404 and the
+   link back home.
 
 ## Custom domain
 

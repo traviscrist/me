@@ -1,3 +1,10 @@
 title = "Travis Crist"
 locale = "en"
 disableKinds = ["taxonomy", "term", "rss", "sitemap"]
+
+[outputFormats.Markdown]
+mediaType = "text/markdown"
+isPlainText = true
+
+[outputs]
+home = ["html", "markdown"]
