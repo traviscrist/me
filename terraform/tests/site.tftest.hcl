@@ -57,6 +57,7 @@ run "unpublished" {
     condition = (
       !cloudflare_worker.site.subdomain.enabled && !cloudflare_worker.site.subdomain.previews_enabled &&
       length(cloudflare_worker_version.site) == 0 &&
+      length(cloudflare_ruleset.site_requests) == 0 &&
       length(cloudflare_workers_custom_domain.site) == 0 &&
       length(cloudflare_dns_record.alias) + length(cloudflare_ruleset.redirect) == 0
     )
@@ -203,4 +204,37 @@ run "reject_staging_primary" {
     staged_aliases = ["traviscrist.com"]
   }
   expect_failures = [var.staged_aliases]
+}
+
+run "site_request_rules" {
+  command = plan
+  variables { site_domains = ["traviscrist.com", "tcrist.com", "travisvcrist.com", "traviscrist.me"] }
+
+  assert {
+    condition = (
+      length(cloudflare_ruleset.site_requests) == 1 &&
+      cloudflare_ruleset.site_requests[0].zone_id == data.cloudflare_zone.site["traviscrist.com"].id &&
+      cloudflare_ruleset.site_requests[0].phase == "http_config_settings" &&
+      length(cloudflare_ruleset.site_requests[0].rules) == 2 &&
+      alltrue([for rule in cloudflare_ruleset.site_requests[0].rules : rule.enabled && rule.action == "set_config"])
+    )
+    error_message = "Only the main zone should have the two site configuration rules."
+  }
+
+  assert {
+    condition = (
+      cloudflare_ruleset.site_requests[0].rules[0].expression == "http.host in {\"traviscrist.com\" \"www.traviscrist.com\"}" &&
+      cloudflare_ruleset.site_requests[0].rules[0].action_parameters.disable_rum &&
+      cloudflare_ruleset.site_requests[0].rules[0].action_parameters.bic == null
+    )
+    error_message = "Disable Web Analytics on the site hosts without changing their default browser check."
+  }
+
+  assert {
+    condition = (
+      cloudflare_ruleset.site_requests[0].rules[1].expression == "http.host in {\"traviscrist.com\" \"www.traviscrist.com\"} and http.request.method in {\"GET\" \"HEAD\"} and starts_with(http.user_agent, \"Python-urllib/\") and not starts_with(http.request.uri.path, \"/cdn-cgi/\")" &&
+      cloudflare_ruleset.site_requests[0].rules[1].action_parameters.bic == false
+    )
+    error_message = "Only urllib reads of public site paths should skip Browser Integrity Check."
+  }
 }
