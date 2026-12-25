@@ -22,10 +22,22 @@ variable "site_domains" {
 
   validation {
     condition = length(var.site_domains) == 0 || (
-      contains(var.site_domains, "traviscrist.com") &&
-      length(setsubtract(var.site_domains, ["traviscrist.com", "tcrist.com", "travisvcrist.com", "traviscrist.me"])) == 0
+      contains(var.site_domains, local.primary) &&
+      length(setsubtract(var.site_domains, setunion([local.primary], local.allowed_aliases))) == 0
     )
     error_message = "Select traviscrist.com before adding aliases and use only domains from the site plan."
+  }
+}
+
+variable "staged_aliases" {
+  description = "Prepare redirect rules for these aliases before publishing their DNS records."
+  type        = set(string)
+  default     = []
+  nullable    = false
+
+  validation {
+    condition     = length(setsubtract(var.staged_aliases, local.allowed_aliases)) == 0
+    error_message = "Only alternate domains in the site plan can have staged redirects."
   }
 }
 
@@ -41,10 +53,11 @@ variable "github_pages_verification" {
 }
 
 locals {
-  account_id = "526cd9bd9cf279cbe7e44297327bb2e4"
-  primary    = "traviscrist.com"
-  aliases    = setsubtract(var.site_domains, [local.primary])
-  zones      = var.github_pages_verification == null ? var.site_domains : setunion(var.site_domains, [local.primary])
+  account_id      = "526cd9bd9cf279cbe7e44297327bb2e4"
+  primary         = "traviscrist.com"
+  allowed_aliases = toset(["tcrist.com", "travisvcrist.com", "traviscrist.me"])
+  aliases         = setsubtract(var.site_domains, [local.primary])
+  zones           = setunion(var.site_domains, var.staged_aliases, var.github_pages_verification == null ? [] : [local.primary])
 }
 
 data "cloudflare_zone" "site" {

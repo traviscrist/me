@@ -2,6 +2,7 @@ mock_provider "cloudflare" {}
 
 variables {
   cloudflare_personal_api_token = "mock"
+  staged_aliases                = []
   github_pages_verification     = "challenge"
 }
 
@@ -180,4 +181,31 @@ run "reject_wrong_account" {
     }
   }
   expect_failures = [data.cloudflare_zone.site["traviscrist.com"]]
+}
+
+run "stage_rules_without_traffic" {
+  command = plan
+  variables {
+    site_domains              = []
+    staged_aliases            = ["tcrist.com", "travisvcrist.com", "traviscrist.me"]
+    github_pages_verification = null
+  }
+
+  assert {
+    condition = (
+      length(cloudflare_ruleset.redirect) == 3 && length(data.cloudflare_zone.site) == 3 &&
+      length(cloudflare_dns_record.verification) + length(cloudflare_dns_record.apex) +
+      length(cloudflare_dns_record.www) + length(cloudflare_dns_record.alias) == 0
+    )
+    error_message = "Preparing redirects must leave DNS untouched."
+  }
+}
+
+run "reject_staging_primary" {
+  command = plan
+  variables {
+    site_domains   = []
+    staged_aliases = ["traviscrist.com"]
+  }
+  expect_failures = [var.staged_aliases]
 }

@@ -62,7 +62,9 @@ terraform -chdir=terraform test
 ### Plan locally
 
 Scope a [personal API token](https://dash.cloudflare.com/profile/api-tokens)
-to the site zones. Grant **Zone Read** and **DNS Edit**, plus
+to the site zones. Start from scratch with a Zone policy for all four
+domains granting [Zone Read and DNS Write](https://developers.cloudflare.com/fundamentals/api/reference/permissions/).
+Add a second Zone policy granting
 [Single Redirect Edit](https://developers.cloudflare.com/rules/url-forwarding/single-redirects/create-api/)
 for the aliases. Export `TF_VAR_cloudflare_personal_api_token` from
 `~/.secrets`. [Terraform](../terraform/main.tf) scopes each lookup to the personal
@@ -72,6 +74,18 @@ is public configuration. The token stays out of state and GitHub Actions.
 Use the same checkout for changes and keep a secure backup of local
 `terraform/terraform.tfstate`. Restore existing state before working from a
 new checkout. Keep state, plans and `terraform/terraform.tfvars` out of Git.
+
+To prepare redirect rules before Pages is ready, first confirm ownership
+of each alias and check for existing rules and proxied records. Rules take
+effect immediately on proxied traffic. For empty zones, use the following
+in `terraform/terraform.tfvars` and follow the plan and approval steps below.
+This creates only the rules. Keep `staged_aliases` in the file until those
+aliases are in `site_domains` so Terraform retains the rules throughout.
+
+```hcl
+site_domains   = []
+staged_aliases = ["tcrist.com", "travisvcrist.com", "traviscrist.me"]
+```
 
 1. Start [domain verification](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages)
    for `traviscrist.com` in GitHub account settings. Put the public challenge
@@ -90,7 +104,7 @@ new checkout. Keep state, plans and `terraform/terraform.tfvars` out of Git.
    unexpected changes or deletions.
 3. Get explicit approval for each DNS change before running
    `terraform -chdir=terraform apply`. Confirm the displayed plan matches
-   the review. The first change should publish only the TXT record. Complete
+   the review. Verification should publish only the TXT record. Complete
    verification in GitHub and keep the TXT value in the file.
 4. After the initial Pages release, configure
    [the custom domain](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)

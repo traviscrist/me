@@ -1,6 +1,6 @@
 # Cloudflare has one Single Redirects entry point per zone.
 resource "cloudflare_ruleset" "redirect" {
-  for_each = local.aliases
+  for_each = setunion(local.aliases, var.staged_aliases)
   zone_id  = data.cloudflare_zone.site[each.key].id
   name     = "Redirect ${each.key} to ${local.primary}"
   kind     = "zone"
