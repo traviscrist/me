@@ -41,6 +41,9 @@ jobs:
           ./scripts/check-site.sh
           ./scripts/check-site.sh "${PAGES_URL:-https://traviscrist.github.io/me/}"
 
+      - name: Test Worker requests against the Hugo output
+        run: node --test worker/site.test.mjs
+
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: steps.pages.outcome == 'success'
         with:
