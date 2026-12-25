@@ -10,8 +10,9 @@ Remove completed items as the work lands. Git keeps the history.
       the reviewed main revision using the [release guide](docs/github-pages.md).
 - [ ] Check the homepage at `https://traviscrist.github.io/me/`, the Markdown
       alternate, GitHub destination and HTTP 404 on a missing path.
-- [ ] Review the [domain plan](docs/architecture.md#domain-plan) and DNS
-      changes with Travis. Obtain approval before changing DNS or deploying.
+- [ ] Confirm each zone’s assigned nameservers and review the
+      [Terraform plan](docs/github-pages.md#cloudflare-dns) with Travis.
+      Obtain approval before changing DNS or deploying.
 - [ ] Serve the site at `https://traviscrist.com`. Verify HTTPS and check
       that `tcrist.com` and `travisvcrist.com` each return HTTP 301 with
       the main site as the destination.

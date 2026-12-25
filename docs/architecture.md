@@ -3,7 +3,7 @@ type: Architecture
 title: Site architecture and performance
 summary: Build HTML and Markdown with Hugo, serve them on GitHub Pages and keep public facts consistent across formats.
 read_when:
-  - Changing the stack, hosting, templates or content model
+  - Changing the stack, hosting, DNS, templates or content model
   - Adding scripts, images, fonts or machine-readable outputs
   - Measuring page weight, speed or accessibility
 ---
@@ -21,7 +21,8 @@ to serve from any static host.
 | --- | --- | --- |
 | Hugo, Markdown and Git | A single build tool turns plain text and templates into files we can keep and rebuild for years. | Go templates have their own scoping rules. Keep logic small and check the generated pages. |
 | Native CSS and HTML | Typography, layout and navigation can work without a client runtime or a separate CSS build. | Reusing a Svelte component would require extra tooling. Revisit that cost for a specific interactive demo. |
-| GitHub Pages | Host the static build alongside the source while keeping the existing registrar and DNS provider. | Pages controls cache headers. Use separate Markdown URLs and handle alternate domains through forwarding rules. |
+| GitHub Pages | Host the static build alongside the source. | Pages controls cache headers. Use separate Markdown URLs. |
+| Cloudflare and Terraform | Review site DNS and permanent redirects in Git. | Redirects require proxied DNS and a zone-level ruleset for each alias. |
 | GitHub Actions | Review the workflow in Git and check each PR without granting the build permission to publish. | Publishing requires an approved manual run on main. |
 
 Hugo’s build speed helps while editing. Visitor speed depends on the bytes
@@ -58,10 +59,13 @@ returning visitors pick up new versions under the host’s caching policy.
 | **traviscrist.me** | Permanent 301 redirect after confirming its active registration |
 
 Once the custom domain is live, use `https://traviscrist.com` for canonical
-links, feeds, the sitemap and structured data. Point `www` and the apex at
-Pages. Use Squarespace forwarding for the two alternate `.com` domains.
-Preserve paths where possible and verify HTTPS on each alias. Keep page URLs
-stable so readers and agents can cite a single URL for each page.
+links, feeds, the sitemap and structured data. Use DNS-only records for the apex and
+`www` so Pages terminates HTTPS and redirects `www` to the apex. For each
+alternate domain, proxy only its apex and `www` through Cloudflare. A
+[Single Redirect](https://developers.cloudflare.com/fundamentals/manage-domains/redirect-domain/)
+preserves the path and query string. Keep registration, mail and unrelated
+hosts outside the [site Terraform configuration](../terraform/). Follow the
+[rollout steps](github-pages.md#cloudflare-dns) for each zone.
 
 ## Proposed outputs for readers and agents
 

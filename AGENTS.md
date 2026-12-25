@@ -36,5 +36,7 @@ relative paths. Root entry points and Hugo content keep their native formats.
 - For approved PRs, use Conventional Commits and explicit paths. Stack dependent work
   on the parent branch and explain the dependency with a link to its PR. Check CI on
   each final head. Never merge, enable auto-merge or bypass review gates.
+- For Terraform changes, run the [Terraform checks](docs/github-pages.md#cloudflare-dns).
+  Use only the personal Cloudflare token for an authenticated plan.
 - Deployments and DNS changes require separate approval. Never run the manual
   Pages deployment as a validation step.
