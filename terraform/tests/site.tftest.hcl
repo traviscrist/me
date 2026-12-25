@@ -7,22 +7,46 @@ variables {
 
 override_data {
   target = data.cloudflare_zone.site["traviscrist.com"]
-  values = { id = "11111111111111111111111111111111", name = "traviscrist.com", status = "active", paused = false }
+  values = {
+    account = { id = "526cd9bd9cf279cbe7e44297327bb2e4" }
+    id      = "11111111111111111111111111111111"
+    name    = "traviscrist.com"
+    status  = "active"
+    paused  = false
+  }
 }
 
 override_data {
   target = data.cloudflare_zone.site["tcrist.com"]
-  values = { id = "22222222222222222222222222222222", name = "tcrist.com", status = "active", paused = false }
+  values = {
+    account = { id = "526cd9bd9cf279cbe7e44297327bb2e4" }
+    id      = "22222222222222222222222222222222"
+    name    = "tcrist.com"
+    status  = "active"
+    paused  = false
+  }
 }
 
 override_data {
   target = data.cloudflare_zone.site["travisvcrist.com"]
-  values = { id = "33333333333333333333333333333333", name = "travisvcrist.com", status = "active", paused = false }
+  values = {
+    account = { id = "526cd9bd9cf279cbe7e44297327bb2e4" }
+    id      = "33333333333333333333333333333333"
+    name    = "travisvcrist.com"
+    status  = "active"
+    paused  = false
+  }
 }
 
 override_data {
   target = data.cloudflare_zone.site["traviscrist.me"]
-  values = { id = "44444444444444444444444444444444", name = "traviscrist.me", status = "active", paused = false }
+  values = {
+    account = { id = "526cd9bd9cf279cbe7e44297327bb2e4" }
+    id      = "44444444444444444444444444444444"
+    name    = "traviscrist.me"
+    status  = "active"
+    paused  = false
+  }
 }
 
 run "verify_before_routing" {
@@ -112,7 +136,12 @@ run "reject_unready_zone" {
   variables { site_domains = ["traviscrist.com"] }
   override_data {
     target = data.cloudflare_zone.site["traviscrist.com"]
-    values = { name = "traviscrist.com", status = "pending", paused = false }
+    values = {
+      account = { id = "526cd9bd9cf279cbe7e44297327bb2e4" }
+      name    = "traviscrist.com"
+      status  = "pending"
+      paused  = false
+    }
   }
   expect_failures = [data.cloudflare_zone.site["traviscrist.com"]]
 }
@@ -136,4 +165,19 @@ run "reject_alias_without_primary" {
   command = plan
   variables { site_domains = ["tcrist.com"] }
   expect_failures = [var.site_domains]
+}
+
+run "reject_wrong_account" {
+  command = plan
+  variables { site_domains = ["traviscrist.com"] }
+  override_data {
+    target = data.cloudflare_zone.site["traviscrist.com"]
+    values = {
+      account = { id = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
+      name    = "traviscrist.com"
+      status  = "active"
+      paused  = false
+    }
+  }
+  expect_failures = [data.cloudflare_zone.site["traviscrist.com"]]
 }

@@ -41,21 +41,23 @@ variable "github_pages_verification" {
 }
 
 locals {
-  primary = "traviscrist.com"
-  aliases = setsubtract(var.site_domains, [local.primary])
-  zones   = var.github_pages_verification == null ? var.site_domains : setunion(var.site_domains, [local.primary])
+  account_id = "526cd9bd9cf279cbe7e44297327bb2e4"
+  primary    = "traviscrist.com"
+  aliases    = setsubtract(var.site_domains, [local.primary])
+  zones      = var.github_pages_verification == null ? var.site_domains : setunion(var.site_domains, [local.primary])
 }
 
 data "cloudflare_zone" "site" {
   for_each = local.zones
   filter = {
-    name   = each.key
-    status = "active"
+    account = { id = local.account_id }
+    name    = each.key
+    status  = "active"
   }
 
   lifecycle {
     postcondition {
-      condition     = self.name == each.key && self.status == "active" && !self.paused
+      condition     = self.account.id == local.account_id && self.name == each.key && self.status == "active" && !self.paused
       error_message = "Confirm that ${each.key} is active and unpaused in the personal Cloudflare account."
     }
   }

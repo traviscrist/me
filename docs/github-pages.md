@@ -65,8 +65,9 @@ Scope a [personal API token](https://dash.cloudflare.com/profile/api-tokens)
 to the site zones. Grant **Zone Read** and **DNS Edit**, plus
 [Single Redirect Edit](https://developers.cloudflare.com/rules/url-forwarding/single-redirects/create-api/)
 for the aliases. Export `TF_VAR_cloudflare_personal_api_token` from
-`~/.secrets`. Terraform looks up zones by name and keeps the token out
-of state. No account ID or GitHub Actions secret is needed.
+`~/.secrets`. [Terraform](../terraform/main.tf) scopes each lookup to the personal
+account ID and verifies the returned zone belongs to that account. The ID
+is public configuration. The token stays out of state and GitHub Actions.
 
 Use the same checkout for changes and keep a secure backup of local
 `terraform/terraform.tfstate`. Restore existing state before working from a
