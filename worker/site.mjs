@@ -1,0 +1,43 @@
+// Ordinary browser requests and wildcards get HTML. Only an explicit
+// Markdown preference opts into Hugo's alternate representation.
+function prefersMarkdown(accept) {
+  let markdown = 0;
+  let html = 0;
+  for (const item of accept.toLowerCase().split(",")) {
+    const [type, ...params] = item.split(";").map(part => part.trim());
+    const q = params.find(param => /^q\s*=/.test(param));
+    const weight = q ? Number(q.split("=")[1]) : 1;
+    if (!(weight > 0 && weight <= 1)) continue;
+    if (type === "text/markdown") markdown = Math.max(markdown, weight);
+    if (type === "text/html") html = Math.max(html, weight);
+  }
+  return markdown > html;
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.hostname === "www.traviscrist.com" || url.protocol === "http:") {
+      url.protocol = "https:";
+      url.host = "traviscrist.com";
+      url.port = "";
+      return Response.redirect(url.href, 301);
+    }
+
+    const home = url.pathname === "/";
+    if (!["GET", "HEAD"].includes(request.method) || (!home && url.pathname !== "/index.md")) {
+      return env.ASSETS.fetch(request);
+    }
+
+    if (home && prefersMarkdown(request.headers.get("Accept") || "")) {
+      url.pathname = "/index.md";
+    }
+    const asset = await env.ASSETS.fetch(new Request(url, request));
+    const response = new Response(asset.body, asset);
+    if (home) response.headers.append("Vary", "Accept");
+    if (url.pathname === "/index.md" && asset.ok) {
+      response.headers.set("Content-Type", "text/markdown; charset=utf-8");
+    }
+    return response;
+  },
+};

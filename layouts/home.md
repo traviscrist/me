@@ -1,0 +1,3 @@
+# {{ .Title }}
+
+{{ .RenderShortcodes | strings.TrimSpace }}

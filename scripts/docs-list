@@ -1,0 +1,24 @@
+#!/usr/bin/env -S ruby --disable-gems
+require "yaml"
+
+Dir.glob("docs/**/*.md").sort.each do |path|
+  next if %w[index.md log.md].include?(File.basename(path))
+
+  source = File.read(path)
+  abort "#{path} must be under 500 lines" if source.lines.size >= 500
+  yaml = source[/\A---\n(.*?)^---\s*$/m, 1] or abort "#{path} needs YAML front matter"
+  fields = YAML.safe_load(yaml, filename: path)
+  abort "#{path} needs a YAML mapping" unless fields.is_a?(Hash)
+
+  %w[type title summary].each do |key|
+    value = fields[key]
+    abort "#{path} needs a one-line #{key}" unless value.is_a?(String) && !value.strip.empty? && value.lines.size == 1
+  end
+  hints = fields["read_when"]
+  unless hints.is_a?(Array) && hints.any? && hints.all? { |hint| hint.is_a?(String) && !hint.strip.empty? }
+    abort "#{path} needs a nonempty list of read_when hints"
+  end
+
+  puts "#{path} — #{fields['summary']}"
+  hints.each { |hint| puts "  - #{hint}" }
+end
