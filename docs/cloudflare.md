@@ -64,8 +64,9 @@ staged_aliases = ["tcrist.com", "travisvcrist.com", "traviscrist.me"]
 ```
 
 This prepares an empty Worker with public previews and `workers.dev` off.
-The [custom domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
-are disabled. The alias rules are ready but receive no traffic until
+Cloudflare requires routing or previews for a custom domain, so Terraform
+attaches the [custom domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
+only at release. The alias rules are ready but receive no traffic until
 proxied records exist. Rules can affect existing proxied hosts immediately.
 
 ## Plan and apply

@@ -40,14 +40,14 @@ resource "cloudflare_worker_version" "site" {
   }
 }
 
-# Reserve both names without routing requests until the first approved release.
+# Cloudflare requires live routing or previews when attaching a custom domain.
 resource "cloudflare_workers_custom_domain" "site" {
-  for_each         = toset([local.primary, "www.${local.primary}"])
+  for_each         = local.live ? toset([local.primary, "www.${local.primary}"]) : toset([])
   account_id       = local.account_id
   hostname         = each.key
   zone_id          = data.cloudflare_zone.site[local.primary].id
   service          = cloudflare_worker.site.name
-  enabled          = local.live
+  enabled          = true
   previews_enabled = false
 
   depends_on = [cloudflare_worker_version.site]

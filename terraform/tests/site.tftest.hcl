@@ -57,8 +57,7 @@ run "unpublished" {
     condition = (
       !cloudflare_worker.site.subdomain.enabled && !cloudflare_worker.site.subdomain.previews_enabled &&
       length(cloudflare_worker_version.site) == 0 &&
-      length(cloudflare_workers_custom_domain.site) == 2 &&
-      alltrue([for d in cloudflare_workers_custom_domain.site : !d.enabled && !d.previews_enabled]) &&
+      length(cloudflare_workers_custom_domain.site) == 0 &&
       length(cloudflare_dns_record.alias) + length(cloudflare_ruleset.redirect) == 0
     )
     error_message = "Setup must not upload a version or route public traffic."
@@ -78,6 +77,7 @@ run "worker_and_com_aliases" {
       cloudflare_worker_version.site[0].main_module == "site.mjs" &&
       alltrue([for name in ["traviscrist.com", "www.traviscrist.com"] :
         cloudflare_workers_custom_domain.site[name].enabled &&
+        !cloudflare_workers_custom_domain.site[name].previews_enabled &&
         cloudflare_workers_custom_domain.site[name].service == "traviscrist-me"
       ])
     )
@@ -190,7 +190,7 @@ run "stage_rules_without_traffic" {
   assert {
     condition = (
       length(cloudflare_ruleset.redirect) == 3 && length(data.cloudflare_zone.site) == 4 &&
-      length(cloudflare_worker_version.site) + length(cloudflare_dns_record.alias) == 0
+      length(cloudflare_worker_version.site) + length(cloudflare_dns_record.alias) + length(cloudflare_workers_custom_domain.site) == 0
     )
     error_message = "Preparing redirects must leave DNS untouched."
   }
