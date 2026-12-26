@@ -40,6 +40,7 @@ with these [permissions](https://developers.cloudflare.com/fundamentals/api/refe
 | --- | --- |
 | Personal account | Workers Scripts Write |
 | All four site zones | Zone Read and DNS Write |
+| Primary zone | [Config Rules Edit](https://developers.cloudflare.com/rules/configuration-rules/create-api/) |
 | Three alternate zones | Single Redirect Edit |
 
 Export `TF_VAR_cloudflare_personal_api_token` from `~/.secrets`. The token
@@ -48,13 +49,22 @@ public configuration. Terraform checks the owner and status of every zone.
 Keep local state, backups, plans and `terraform/terraform.tfvars` private.
 Use the same checkout or restore the secure state backup before planning.
 
+The [site configuration rules](../terraform/requests.tf) apply to
+`traviscrist.com` and `www.traviscrist.com`. They disable Cloudflare Web
+Analytics injection and skip Browser Integrity Check for GET and HEAD
+requests from Python’s default `urllib` user agent outside `/cdn-cgi/`.
+The user agent can be spoofed, so this exception is only for public reads.
+The zone-wide browser check stays enabled.
+
 ## Prepare without publishing
 
 Confirm the assigned nameservers for each zone and check existing apex,
 `www`, wildcard and mail records. Review any existing Single Redirects.
 Cloudflare uses one ruleset per zone for that phase. Import existing
-resources with all their rules before taking ownership. A plan cannot
-detect all unmanaged conflicts.
+resources with all their rules before taking ownership. Also check for
+existing Configuration Rules on the primary zone. Terraform manages the
+whole `http_config_settings` ruleset there. A plan cannot detect all
+unmanaged conflicts.
 
 Use this initial selection in `terraform/terraform.tfvars` for empty zones.
 
@@ -92,10 +102,14 @@ when adding pages or assets. Hugo can leave older files in the output.
    `site_domains = ["traviscrist.com"]`. Review and apply the release.
    It uploads the Worker and Hugo assets and enables the apex and `www`.
 2. Verify HTTPS and compare the Markdown response with `public/index.md`.
+   Run the live check from the release checkout with Python 3. It compares
+   HTML and Markdown with the production build and exercises default
+   `urllib` requests without overriding the client’s user agent.
    Expect HTML by default, `Vary: Accept` on both homepage responses, a
    permanent redirect for `www` and HTTP 404 on a missing path.
 
    ```sh
+   python3 scripts/check-live.py
    curl -fsSI https://traviscrist.com/
    curl -fsS -H 'Accept: text/markdown' https://traviscrist.com/ | diff - public/index.md
    curl -sSI https://www.traviscrist.com/
