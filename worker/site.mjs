@@ -1,17 +1,18 @@
 // Ordinary browser requests and wildcards get HTML. Only an explicit
 // Markdown preference opts into Hugo's alternate representation.
 function prefersMarkdown(accept) {
-  let markdown = 0;
-  let html = 0;
+  const weights = new Map();
   for (const item of accept.toLowerCase().split(",")) {
     const [type, ...params] = item.split(";").map(part => part.trim());
     const q = params.find(param => /^q\s*=/.test(param));
     const weight = q ? Number(q.split("=")[1]) : 1;
-    if (!(weight > 0 && weight <= 1)) continue;
-    if (type === "text/markdown") markdown = Math.max(markdown, weight);
-    if (type === "text/html") html = Math.max(html, weight);
+    if (weight >= 0 && weight <= 1) {
+      weights.set(type, Math.max(weights.get(type) ?? 0, weight));
+    }
   }
-  return markdown > html;
+  // The most specific match sets HTML's weight, including an explicit zero.
+  const html = weights.get("text/html") ?? weights.get("text/*") ?? weights.get("*/*") ?? 0;
+  return (weights.get("text/markdown") ?? 0) > html;
 }
 
 export default {

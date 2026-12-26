@@ -42,6 +42,19 @@ test("default, wildcard, excluded Markdown and HTML preferences serve HTML", asy
   }
 });
 
+test("wildcards supply HTML weights unless a more specific range overrides them", async () => {
+  for (const [accept, expected] of [
+    ["text/markdown;q=0.2, */*;q=1", html],
+    ["text/*;q=0.8, text/markdown;q=0.2", html],
+    ["text/markdown, */*", html],
+    ["text/markdown;q=0.4, text/*;q=0.2, */*", markdown],
+    ["text/html;q=0, */*, text/markdown;q=0.3", markdown],
+    ["text/markdown;q=0, text/*", html],
+  ]) {
+    assert.equal(await (await get("/", accept)).text(), expected, accept);
+  }
+});
+
 test("HEAD and direct Markdown links get the Markdown media type", async () => {
   const head = await get("/", "text/markdown", "HEAD");
   assert.equal(head.headers.get("Content-Type"), "text/markdown; charset=utf-8");
