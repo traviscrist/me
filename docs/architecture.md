@@ -44,11 +44,17 @@ preserve a useful HTML version.
    to publish the Worker and its static assets together.
 
 The [Worker](../worker/site.mjs) handles HTTP requests before static assets.
-On the homepage, an explicit preference for `text/markdown` selects Hugo’s
-`index.md`. Browsers and wildcard clients get HTML. Both representations
-send `Vary: Accept`. The HTML advertises the direct Markdown URL with a
+For each page URL ending in `/`, an explicit preference for `text/markdown`
+selects that directory’s `index.md`. HTML wins ties and wildcard-only
+requests. Both representations send `Vary: Accept`. The HTML advertises the direct Markdown URL with a
 `rel="alternate"` link. Keep the Markdown and HTML sourced from the same
 content as new sections are added.
+
+Use `content/about.md` for a page, `content/projects/_index.md` for a section
+and `content/projects/example.md` for a child page. Set a title in front
+matter. Use `draft: true` until the page is ready. The homepage and sections
+list their immediate children in both formats. The Worker tests build
+temporary examples so test content stays out of the site.
 
 ## Domain plan
 

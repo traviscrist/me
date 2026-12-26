@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import worker from "./site.mjs";
 
@@ -76,4 +79,59 @@ test("www and HTTP redirect once to the HTTPS apex with path and query", async (
     assert.equal(response.status, 301);
     assert.equal(response.headers.get("Location"), "https://traviscrist.com/a%20b?x=1&y=2");
   }
+});
+
+test("Hugo pages and sections serve matching HTML and Markdown without drafts", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "hugo-test-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const content = join(dir, "content");
+  const output = join(dir, "output");
+  mkdirSync(join(content, "projects"), { recursive: true });
+  const pages = [
+    ["_index", "Home", "/"],
+    ["about", "About", "/about/"],
+    ["projects/_index", "Projects", "/projects/"],
+    ["projects/demo", "Demo", "/projects/demo/"],
+  ];
+  for (const [file, title] of pages) {
+    writeFileSync(join(content, file + ".md"), `---\ntitle: ${title}\n---\n\n${title} body.\n`);
+  }
+  writeFileSync(join(content, "projects/draft.md"), "---\ntitle: Unpublished\ndraft: true\n---\n");
+  execFileSync("hugo", [
+    "--panicOnWarning", "--baseURL", "https://traviscrist.com/",
+    "--contentDir", content, "--destination", output,
+  ]);
+
+  assert.ok(!existsSync(join(output, "projects/draft")));
+  const readOutput = path => readFileSync(join(output, path), "utf8");
+  const assets = {
+    fetch(request) {
+      const path = new URL(request.url).pathname;
+      const body = readOutput(path.endsWith("/") ? path + "index.html" : path);
+      return new Response(request.method === "HEAD" ? null : body);
+    },
+  };
+  for (const [, title, path] of pages) {
+    const html = readOutput(path + "index.html");
+    const md = readOutput(path + "index.md");
+    assert.ok(html.includes(`<h1>${title}</h1>`));
+    assert.ok(html.includes(`type="text/markdown" href="${path}index.md"`));
+    assert.ok(md.startsWith(`# ${title}\n`));
+    for (const body of [html, md]) {
+      assert.ok(body.includes(title + " body."));
+      assert.doesNotMatch(body, /Unpublished|draft/);
+    }
+    for (const [suffix, method] of [["?via=test", "GET"], ["index.md", "GET"], ["", "HEAD"]]) {
+      const headers = suffix === "index.md" ? {} : { Accept: "text/markdown" };
+      const request = new Request("https://traviscrist.com" + path + suffix, { method, headers });
+      const result = await worker.fetch(request, { ASSETS: assets });
+      assert.equal(result.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+      if (suffix !== "index.md") assert.equal(result.headers.get("Vary"), "Accept");
+      assert.equal(await result.text(), method === "HEAD" ? "" : md);
+    }
+  }
+  assert.ok(readOutput("index.html").includes('href="/about/"'));
+  assert.ok(readOutput("index.md").includes("[Projects](/projects/)"));
+  assert.ok(readOutput("projects/index.html").includes('href="/projects/demo/"'));
+  assert.ok(readOutput("projects/index.md").includes("[Demo](/projects/demo/)"));
 });

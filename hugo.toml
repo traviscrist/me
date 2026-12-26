@@ -8,3 +8,5 @@ isPlainText = true
 
 [outputs]
 home = ["html", "markdown"]
+page = ["html", "markdown"]
+section = ["html", "markdown"]
