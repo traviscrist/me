@@ -26,11 +26,10 @@ Remove completed items as the work lands. Git keeps the history.
 
 ## 3. Discovery and verification
 
-- [ ] Configure canonical URLs, sitemap and crawler access. Check that public
-      pages load without JavaScript or a bot challenge.
-- [ ] Extend Markdown alternates to new pages. Generate JSON-LD and JSON
-      from shared public content. Test that roles, dates and links agree
-      and drafts stay out of every output.
+- [ ] After release, verify the live sitemap and crawler directives. Check new
+      public pages without JavaScript or a bot challenge.
+- [ ] Generate JSON-LD and JSON from shared public content. Test that roles,
+      dates and links agree and drafts stay out of every output.
 - [ ] Ask a reader and an AI agent to identify Travis’s contribution to one
       project and cite its page. Investigate any conflicting answers.
 - [ ] Measure the deployed homepage on mobile and compare the results with

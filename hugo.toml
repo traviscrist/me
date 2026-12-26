@@ -1,6 +1,8 @@
+baseURL = "https://traviscrist.com/"
 title = "Travis Crist"
 locale = "en"
-disableKinds = ["taxonomy", "term", "rss", "sitemap"]
+disableKinds = ["taxonomy", "term", "rss"]
+enableRobotsTXT = true
 
 [outputFormats.Markdown]
 mediaType = "text/markdown"

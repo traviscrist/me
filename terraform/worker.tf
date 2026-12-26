@@ -39,6 +39,18 @@ resource "cloudflare_worker_version" "site" {
   lifecycle {
     create_before_destroy = true
 
+    # A disk-backed Hugo preview can overwrite a release with localhost URLs.
+    precondition {
+      condition = (
+        alltrue([for path in fileset(local.public_directory, "**/index.html") :
+          strcontains(file("${local.public_directory}/${path}"), "rel=\"canonical\" href=\"https://${local.primary}/")
+        ]) &&
+        strcontains(try(file("${local.public_directory}/robots.txt"), ""), "Sitemap: https://${local.primary}/sitemap.xml") &&
+        strcontains(try(file("${local.public_directory}/sitemap.xml"), ""), "<loc>https://${local.primary}/</loc>")
+      )
+      error_message = "Rebuild with ./scripts/check-site.sh before publishing. Check canonical URLs, robots.txt and the sitemap."
+    }
+
     precondition {
       condition = local.built_files == local.reviewed_files
       error_message = format(

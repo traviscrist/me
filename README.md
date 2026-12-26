@@ -11,8 +11,9 @@ homepage. The plan covers selected projects, career history and writing.
 
 ## Working on the site
 
-Run `hugo server` to preview changes and `./scripts/check-site.sh` to build
-and check the generated pages in `public/`.
+Run `hugo server --renderToMemory` to preview changes without writing local
+URLs into `public/`. Run `./scripts/check-site.sh` to build and check the
+production pages in `public/`.
 
 See the [Cloudflare guide](docs/cloudflare.md) for the HTTP Markdown
 checks, Terraform setup, DNS and release steps.

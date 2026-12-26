@@ -1,3 +1,5 @@
 404.html
 index.html
 index.md
+robots.txt
+sitemap.xml
