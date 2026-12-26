@@ -25,18 +25,18 @@ export default {
       return Response.redirect(url.href, 301);
     }
 
-    const home = url.pathname === "/";
-    if (!["GET", "HEAD"].includes(request.method) || (!home && url.pathname !== "/index.md")) {
+    const page = url.pathname.endsWith("/");
+    if (!["GET", "HEAD"].includes(request.method) || (!page && !url.pathname.endsWith("/index.md"))) {
       return env.ASSETS.fetch(request);
     }
 
-    if (home && prefersMarkdown(request.headers.get("Accept") || "")) {
-      url.pathname = "/index.md";
+    if (page && prefersMarkdown(request.headers.get("Accept") || "")) {
+      url.pathname += "index.md";
     }
     const asset = await env.ASSETS.fetch(new Request(url, request));
     const response = new Response(asset.body, asset);
-    if (home) response.headers.append("Vary", "Accept");
-    if (url.pathname === "/index.md" && asset.ok) {
+    if (page) response.headers.append("Vary", "Accept");
+    if (url.pathname.endsWith("/index.md") && asset.ok) {
       response.headers.set("Content-Type", "text/markdown; charset=utf-8");
     }
     return response;
