@@ -81,6 +81,20 @@ proxied records exist. Rules can affect existing proxied hosts immediately.
 
 ## Plan and apply
 
+Compare the build with the [reviewed file list](../terraform/public-files.txt).
+Each entry is a path relative to `public/`. Keep one file per line in sorted
+order. Include both outputs for every new page and list each CSS file, image
+or other asset separately.
+
+```sh
+(cd public && find . -type f -print | sed 's|^./||' | LC_ALL=C sort) | diff -u terraform/public-files.txt -
+```
+
+Hugo can leave old files behind. Inspect each difference and confirm it
+comes from the current source before editing the list in the same PR.
+CI checks a fresh build. Terraform stops the release for either extra or
+missing files. Rerun the local checks after updating the list.
+
 After checking the build, review the exact changes. Obtain explicit
 approval before applying infrastructure changes and separate approval
 before deploying. Keep the files unchanged between plan and apply.
@@ -92,9 +106,9 @@ terraform -chdir=terraform plan
 ```
 
 Stop on unexpected changes or deletions. Confirm the follow-up plan is
-empty. A live configuration can publish a new version when assets change.
-Review the files in `public/` and update the [release file list](../terraform/worker.tf)
-when adding pages or assets. Hugo can leave older files in the output.
+empty. When the Worker or assets change, expect a replacement of the
+[Worker version](../terraform/worker.tf). Terraform creates the new version
+first. Review any changes to DNS, domains or rules separately.
 
 ## Release and verify
 
