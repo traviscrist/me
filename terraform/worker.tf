@@ -1,3 +1,9 @@
+locals {
+  public_directory = "${path.module}/../public"
+  built_files      = fileset(local.public_directory, "**")
+  reviewed_files   = toset(split("\n", trimspace(file("${path.module}/public-files.txt"))))
+}
+
 resource "cloudflare_worker" "site" {
   account_id = local.account_id
   name       = "traviscrist-me"
@@ -23,7 +29,7 @@ resource "cloudflare_worker_version" "site" {
 
   bindings = [{ name = "ASSETS", type = "assets" }]
   assets = {
-    directory = "${path.module}/../public"
+    directory = local.public_directory
     config = {
       not_found_handling = "404-page"
       run_worker_first   = true
@@ -31,11 +37,15 @@ resource "cloudflare_worker_version" "site" {
   }
 
   lifecycle {
+    create_before_destroy = true
+
     precondition {
-      condition = fileset("${path.module}/../public", "**") == toset([
-        "index.html", "index.md", "404.html"
-      ])
-      error_message = "Check the Hugo build and review any changes to the public file list before publishing."
+      condition = local.built_files == local.reviewed_files
+      error_message = format(
+        "Review public-files.txt. Unexpected files: %s. Missing files: %s.",
+        jsonencode(setsubtract(local.built_files, local.reviewed_files)),
+        jsonencode(setsubtract(local.reviewed_files, local.built_files)),
+      )
     }
   }
 }
