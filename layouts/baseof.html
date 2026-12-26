@@ -3,7 +3,20 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ .Title }}</title>
+    <title>{{ .Title }}{{ if not .IsHome }} · {{ site.Title }}{{ end }}</title>
+    {{ if eq .Kind "404" }}
+      <meta name="robots" content="noindex">
+    {{ else }}
+      {{- $summary := .Summary | plainify | htmlUnescape | strings.TrimSpace | truncate 160 -}}
+      {{ $description := .Description | default $summary | default .Title }}
+      <meta name="description" content="{{ $description }}">
+      <link rel="canonical" href="{{ .Permalink }}">
+      <meta property="og:site_name" content="{{ site.Title }}">
+      <meta property="og:type" content="website">
+      <meta property="og:title" content="{{ .Title }}">
+      <meta property="og:description" content="{{ $description }}">
+      <meta property="og:url" content="{{ .Permalink }}">
+    {{ end }}
     {{ with .OutputFormats.Get "markdown" }}
       <link rel="alternate" type="{{ .MediaType.Type }}" href="{{ .RelPermalink }}">
     {{ end }}

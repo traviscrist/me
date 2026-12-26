@@ -46,9 +46,9 @@ preserve a useful HTML version.
 The [Worker](../worker/site.mjs) handles HTTP requests before static assets.
 For each page URL ending in `/`, an explicit preference for `text/markdown`
 selects that directory’s `index.md`. HTML wins ties and wildcard-only
-requests. Both representations send `Vary: Accept`. The HTML advertises the direct Markdown URL with a
-`rel="alternate"` link. Keep the Markdown and HTML sourced from the same
-content as new sections are added.
+requests. Both representations send `Vary: Accept`. The HTML advertises the
+direct Markdown URL with a `rel="alternate"` link. Keep the Markdown and
+HTML sourced from the same content as new sections are added.
 
 Use `content/about.md` for a page, `content/projects/_index.md` for a section
 and `content/projects/example.md` for a child page. Set a title in front
@@ -65,13 +65,24 @@ temporary examples so test content stays out of the site.
 | **travisvcrist.com** | Permanent 301 redirect to the main site |
 | **traviscrist.me** | Permanent 301 redirect to the main site |
 
-Once the custom domain is live, use `https://traviscrist.com` for canonical
-links, feeds, the sitemap and structured data. Cloudflare manages DNS and TLS for the
-Worker’s apex and `www` custom domains. The Worker redirects `www` to the
-apex. For each alternate domain, proxy only the apex and `www` through
-Cloudflare. A [Single Redirect](https://developers.cloudflare.com/fundamentals/manage-domains/redirect-domain/)
+Hugo uses `https://traviscrist.com/` as the production base URL for canonical
+links and the sitemap. Use the same origin for future feeds and structured
+data. Cloudflare manages DNS and TLS for the apex and `www` custom domains.
+The Worker redirects `www` to the apex. For each alternate domain, proxy
+only the apex and `www` through Cloudflare. A [Single Redirect](https://developers.cloudflare.com/fundamentals/manage-domains/redirect-domain/)
 preserves the path and query string. Registration, mail and unrelated hosts
 stay outside the [site Terraform configuration](../terraform/).
+
+## Discovery
+
+The [HTML template](../layouts/baseof.html) uses the page title and canonical
+URL for link previews. Set `description` in front matter to supply both
+the search and Open Graph descriptions. Otherwise Hugo uses a short plain
+text summary or the title. The 404 page requests no indexing.
+
+[robots.txt](../layouts/robots.txt) allows crawling of the public site and
+points to `/sitemap.xml`. The sitemap lists canonical HTML pages. Keep
+drafts and private material out of the build.
 
 ## Proposed outputs for readers and agents
 
@@ -86,7 +97,7 @@ place so a role change reaches every format in a single build.
 | JSON-LD embedded in HTML | Connect the profile to a `Person` using `ProfilePage`. Attribute articles with `BlogPosting` and describe projects with the most accurate applicable type. |
 | `/about/index.md` and `/projects/<slug>/index.md` | Offer clean Markdown with the same facts and links as the HTML. Include useful front matter fields and expand shortcodes. |
 | `/profile.json` and `/projects/index.json` | Expose a small set of public fields and canonical links for structured lookups. |
-| Sitemap, robots rules and RSS | Help crawlers find public URLs and readers follow new writing. |
+| RSS | Help readers follow new writing. |
 
 Start with HTML. Check that a plain HTTP request can reach each page and
 follow its links. Compare alternate formats with the visible page for names,

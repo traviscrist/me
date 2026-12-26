@@ -72,10 +72,10 @@ run "worker_and_com_aliases" {
   assert {
     condition = (
       cloudflare_worker_version.site[0].assets.directory == local.public_directory &&
-      alltrue([for name in ["404.html", "index.html", "index.md"] : contains(local.reviewed_files, name)]) &&
+      alltrue([for name in ["404.html", "index.html", "index.md", "robots.txt", "sitemap.xml"] : contains(local.reviewed_files, name)]) &&
       split("\n", trimspace(file("public-files.txt"))) == sort(tolist(local.built_files))
     )
-    error_message = "List each Hugo output once in sorted order, including the homepage, Markdown and 404."
+    error_message = "List each Hugo output once in sorted order, including homepage, Markdown, 404 and crawler files."
   }
 
   assert {

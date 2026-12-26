@@ -104,6 +104,12 @@ test("Hugo pages and sections serve matching HTML and Markdown without drafts", 
 
   assert.ok(!existsSync(join(output, "projects/draft")));
   const readOutput = path => readFileSync(join(output, path), "utf8");
+  const sitemap = readOutput("sitemap.xml");
+  assert.deepEqual(
+    Array.from(sitemap.matchAll(/<loc>(.*?)<\/loc>/g), match => match[1]).sort(),
+    pages.map(([, , path]) => "https://traviscrist.com" + path).sort(),
+  );
+  assert.doesNotMatch(readOutput("404.html"), /rel="canonical"/);
   const assets = {
     fetch(request) {
       const path = new URL(request.url).pathname;
@@ -114,6 +120,11 @@ test("Hugo pages and sections serve matching HTML and Markdown without drafts", 
   for (const [, title, path] of pages) {
     const html = readOutput(path + "index.html");
     const md = readOutput(path + "index.md");
+    const canonical = "https://traviscrist.com" + path;
+    assert.ok(html.includes(`rel="canonical" href="${canonical}"`));
+    assert.ok(html.includes(`property="og:url" content="${canonical}"`));
+    assert.ok(html.includes(`name="description" content="${title} body."`));
+    assert.ok(html.includes(`property="og:description" content="${title} body."`));
     assert.ok(html.includes(`<h1>${title}</h1>`));
     assert.ok(html.includes(`type="text/markdown" href="${path}index.md"`));
     assert.ok(md.startsWith(`# ${title}\n`));

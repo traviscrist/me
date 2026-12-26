@@ -28,8 +28,9 @@ node --test worker/site.test.mjs
 
 The Node tests exercise the [Worker](../worker/site.mjs) against Hugo’s
 output with a local asset binding. Terraform tests mock Cloudflare. Neither
-needs credentials. Use `hugo server` for content preview. Hugo alone serves
-the direct `/index.md` file and does not run the Worker.
+needs credentials. Use `hugo server --renderToMemory` to keep preview URLs
+out of the release directory. Hugo serves `/index.md` directly. To test
+content negotiation locally, run the Worker tests.
 
 ## Account and state
 
@@ -93,7 +94,8 @@ or other asset separately.
 Hugo can leave old files behind. Inspect each difference and confirm it
 comes from the current source before editing the list in the same PR.
 CI checks a fresh build. Terraform stops the release for either extra or
-missing files. Rerun the local checks after updating the list.
+missing files. It also checks for production URLs in the HTML, robots file
+and sitemap. Rerun the local checks after updating the list.
 
 After checking the build, review the exact changes. Obtain explicit
 approval before applying infrastructure changes and separate approval
@@ -121,6 +123,9 @@ first. Review any changes to DNS, domains or rules separately.
    `urllib` requests without overriding the client’s user agent.
    Expect HTML by default, `Vary: Accept` on both homepage responses, a
    permanent redirect for `www` and HTTP 404 on a missing path.
+   Verify that the live sitemap matches the build and that all active
+   `robots.txt` directives match. [Cloudflare can prepend comments or rules](https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/).
+   The live check ignores comments and flags changed directives.
 
    ```sh
    python3 scripts/check-live.py
